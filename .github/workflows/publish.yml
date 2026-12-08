@@ -1,20 +1,17 @@
-# Release Simple Code Snippets: test, tag, create the GitHub Release, publish to npm.
+# Release Simple Code Snippets: test, tag, create the GitHub Release, stage on npm.
 #
 # Run it from GitHub: Actions → "Publish to npm" → Run workflow (on main).
 # It releases the version in package.json. If that version is already on npm,
 # it stops before publishing, so re-running is safe.
 #
-# npm authentication, in order of preference:
-#   1. Trusted publishing (OIDC, no secret). Set up once on npmjs.com:
-#      package → Settings → Trusted publishing → GitHub Actions,
-#      user "epictum", repository "emdash-plugin-simple-code-snippets",
-#      workflow "publish.yml", environment empty, and allow direct
-#      `npm publish` (configurations made after Sep 3, 2026 allow only
-#      `npm stage publish` unless you tick it).
-#      npm only allows this once the package exists, so it can't do the first publish.
-#   2. An NPM_TOKEN (or CODE_SNIPPETS) repository secret (granular token, publish rights). Use it for
-#      the first publish if you don't publish from your own machine, then delete
-#      the secret and the token once trusted publishing is set up.
+# The npm step STAGES the release. It isn't installable until you approve it:
+# npmjs.com → your avatar → Staged Packages (or `npm stage approve <id>`),
+# with your 2FA code.
+#
+# npm authentication: trusted publishing (OIDC), no secret needed. Configured
+# once on npmjs.com → package → Settings → Trusted publishing → GitHub Actions:
+# user "epictum", repository "emdash-plugin-simple-code-snippets",
+# workflow "publish.yml", environment empty, "stage publish" allowed.
 
 name: Publish to npm
 
@@ -40,7 +37,7 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      # Trusted publishing needs npm 11.5.1 or later.
+      # Staged publishing needs npm 11.15.0 or later.
       - run: npm install -g npm@latest
 
       - name: Read version
@@ -78,17 +75,9 @@ jobs:
               --title "Simple Code Snippets $VERSION" --notes "$NOTES"
           fi
 
-      - name: Publish to npm
+      - name: Stage on npm
         if: steps.meta.outputs.published == 'false'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.CODE_SNIPPETS }}
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            # No secret: let npm use trusted publishing (OIDC).
-            unset NODE_AUTH_TOKEN
-            npm config delete //registry.npmjs.org/:_authToken || true
-          fi
-          npm publish --access public --provenance
+        run: npm stage publish --access public --provenance
 
       - name: Already on npm
         if: steps.meta.outputs.published == 'true'
