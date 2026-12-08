@@ -1,0 +1,95 @@
+# Release Simple Code Snippets: test, tag, create the GitHub Release, publish to npm.
+#
+# Run it from GitHub: Actions → "Publish to npm" → Run workflow (on main).
+# It releases the version in package.json. If that version is already on npm,
+# it stops before publishing, so re-running is safe.
+#
+# npm authentication, in order of preference:
+#   1. Trusted publishing (OIDC, no secret). Set up once on npmjs.com:
+#      package → Settings → Trusted publishing → GitHub Actions,
+#      user "epictum", repository "emdash-plugin-simple-code-snippets",
+#      workflow "publish.yml", environment empty, and allow direct
+#      `npm publish` (configurations made after Sep 3, 2026 allow only
+#      `npm stage publish` unless you tick it).
+#      npm only allows this once the package exists, so it can't do the first publish.
+#   2. An NPM_TOKEN repository secret (granular token, publish rights). Use it for
+#      the first publish if you don't publish from your own machine, then delete
+#      the secret and the token once trusted publishing is set up.
+
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the tag and GitHub Release
+  id-token: write # npm trusted publishing (OIDC) and provenance
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+
+      - name: Read version
+        id: meta
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          CONFIG_VERSION=$(sed -n 's/.*PLUGIN_VERSION = "\(.*\)".*/\1/p' src/config.ts)
+          if [ "$VERSION" != "$CONFIG_VERSION" ]; then
+            echo "::error::package.json is $VERSION but src/config.ts PLUGIN_VERSION is $CONFIG_VERSION"
+            exit 1
+          fi
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - run: npm install --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "Release v$VERSION already exists"
+          else
+            NOTES=$(awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+            gh release create "v$VERSION" --target "$GITHUB_SHA" \
+              --title "Simple Code Snippets $VERSION" --notes "$NOTES"
+          fi
+
+      - name: Publish to npm
+        if: steps.meta.outputs.published == 'false'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            # No secret: let npm use trusted publishing (OIDC).
+            unset NODE_AUTH_TOKEN
+            npm config delete //registry.npmjs.org/:_authToken || true
+          fi
+          npm publish --access public --provenance
+
+      - name: Already on npm
+        if: steps.meta.outputs.published == 'true'
+        run: echo "${{ steps.meta.outputs.name }}@${{ steps.meta.outputs.version }} is already on npm; nothing to publish."
