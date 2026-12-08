@@ -12,7 +12,7 @@
 #      `npm publish` (configurations made after Sep 3, 2026 allow only
 #      `npm stage publish` unless you tick it).
 #      npm only allows this once the package exists, so it can't do the first publish.
-#   2. An NPM_TOKEN repository secret (granular token, publish rights). Use it for
+#   2. An NPM_TOKEN (or CODE_SNIPPETS) repository secret (granular token, publish rights). Use it for
 #      the first publish if you don't publish from your own machine, then delete
 #      the secret and the token once trusted publishing is set up.
 
@@ -81,7 +81,7 @@ jobs:
       - name: Publish to npm
         if: steps.meta.outputs.published == 'false'
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.CODE_SNIPPETS }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
             # No secret: let npm use trusted publishing (OIDC).
