@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7f9fc"/>
+      <stop offset="1" stop-color="#e9effa"/>
+    </linearGradient>
+    <linearGradient id="ib" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d5fd8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <!-- icon -->
+  <g transform="translate(72,96) scale(0.3125)">
+    <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#ib)"/>
+    <g fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="98,98 66,128 98,158" transform="translate(0,0)"/>
+      <polyline points="158,98 190,128 158,158"/>
+      <line x1="140" y1="90" x2="116" y2="166"/>
+    </g>
+  </g>
+  <text x="72" y="236" font-family="Inter" font-weight="700" font-size="58" fill="#111827" letter-spacing="-1.2">Simple Code</text>
+  <text x="72" y="304" font-family="Inter" font-weight="700" font-size="58" fill="#111827" letter-spacing="-1.2">Snippets</text>
+  <text x="72" y="356" font-family="Inter" font-weight="500" font-size="24" fill="#1d5fd8">A native plugin for EmDash</text>
+  <text font-family="Inter" font-weight="400" font-size="21" fill="#4b5563">
+    <tspan x="72" y="410">Analytics, tag managers, verification tags and</tspan>
+    <tspan x="72" y="440">custom CSS or JavaScript on every public page.</tspan>
+  </text>
+  <g font-family="Inter" font-weight="500" font-size="16" fill="#1f2937">
+    <rect x="72" y="486" width="150" height="36" rx="18" fill="#fff" stroke="#d6deeb"/>
+    <text x="147" y="509" text-anchor="middle">Header or footer</text>
+    <rect x="232" y="486" width="148" height="36" rx="18" fill="#fff" stroke="#d6deeb"/>
+    <text x="306" y="509" text-anchor="middle">Checked on save</text>
+    <rect x="390" y="486" width="114" height="36" rx="18" fill="#fff" stroke="#d6deeb"/>
+    <text x="447" y="509" text-anchor="middle">Minification</text>
+  </g>
+</svg>
